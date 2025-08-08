@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-br">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,38 +12,37 @@
 </head>
 
 <body>
-    <header class="header-unilever">
-        <img src="./assests/Imagem/Logo white transparent RGB.png" alt="Unilever" class="logo-unilever">
+    <header>
+        <img src="./assests/Imagem/Logo white transparent RGB.png" class="logo-unilever" alt="Logo Unilever">
     </header>
 
-    <main class="main-container">
-        <div class="container">
-            <h1 class="main-title">TRANSCRIÇÃO DE VOZ PARA LIBRAS</h1>
+    <div class="container">
+        <h1 class="text-center">VOZ PARA TEXTO</h1>
 
-            <div class="control-buttons">
-                <button id="startBtn" class="btn btn-start">
-                    <i class="bi bi-mic-fill"></i> Iniciar
-                </button>
-                <button id="stopBtn" class="btn btn-stop" disabled>
-                    <i class="bi bi-mic-mute"></i> Parar
-                </button>
-            </div>
-
-            <div id="statusBox" class="status-box">
-                <i class="bi bi-info-circle"></i>
-                <span id="statusText">Pressione Iniciar para começar</span>
-            </div>
-
-            <div class="result-container">
-                <h2 class="result-title">
-                    <i class="bi bi-text-paragraph"></i> Texto Reconhecido
-                </h2>
-                <div id="transcribedText" class="transcribed-text"></div>
-            </div>
+        <div class="controls">
+            <button id="startBtn" class="btn btn-primary">
+                <i class="bi bi-mic-fill"></i> Iniciar
+            </button>
+            <button id="stopBtn" class="btn btn-danger" disabled>
+                <i class="bi bi-mic-mute"></i> Parar
+            </button>
+            <button id="librasBtn" class="btn btn-secondary">
+                <i class="bi bi-signpost"></i> Abrir VLibras
+            </button>
         </div>
-    </main>
 
-    <!-- VLibras Widget -->
+        <div id="status" class="status-box">
+            <i class="bi bi-info-circle"></i>
+            <span>Pressione "Iniciar" para começar</span>
+        </div>
+
+        <div class="result-box">
+            <h3><i class="bi bi-text-paragraph"></i> Texto Reconhecido:</h3>
+            <div id="transcribedText"></div>
+        </div>
+    </div>
+
+    <!-- VLibras Widget (sem auto-ativação) -->
     <div vw class="enabled">
         <div vw-access-button class="active"></div>
         <div vw-plugin-wrapper>
@@ -54,4 +54,5 @@
     <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
     <script src="./assests/JS/VozText.js"></script>
 </body>
+
 </html>
