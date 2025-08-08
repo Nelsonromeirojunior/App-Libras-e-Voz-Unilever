@@ -1,32 +1,21 @@
-class SpeechRecognitionApp {
-    constructor() {
-        this.startBtn = document.getElementById('startBtn');
-        this.stopBtn = document.getElementById('stopBtn');
-        this.statusBox = document.getElementById('statusBox');
-        this.statusText = document.getElementById('statusText');
-        this.transcribedText = document.getElementById('transcribedText');
+document.addEventListener('DOMContentLoaded', function () {
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const librasBtn = document.getElementById('librasBtn');
+    const status = document.getElementById('status');
+    const transcribedText = document.getElementById('transcribedText');
 
-        this.recognition = null;
-        this.isListening = false;
+    let recognition;
+    let isListening = false;
 
-        this.init();
-    }
+    // Inicializa VLibras (sem auto-ativar)
+    new window.VLibras.Widget('https://vlibras.gov.br/app');
 
-    init() {
-        // Inicializa VLibras
-        new window.VLibras.Widget('https://vlibras.gov.br/app');
-
-        // Configura eventos
-        this.startBtn.addEventListener('click', () => this.startRecognition());
-        this.stopBtn.addEventListener('click', () => this.stopRecognition());
-
-        this.updateStatus('Pressione Iniciar para começar', 'info');
-    }
-
-    setupRecognition() {
+    // Configura o reconhecimento de voz
+    function setupRecognition() {
         if (!('webkitSpeechRecognition' in window)) {
-            this.updateStatus('Navegador não compatível. Use Chrome ou Edge.', 'error');
-            this.startBtn.disabled = true;
+            updateStatus('Seu navegador não suporta reconhecimento de voz', 'error');
+            startBtn.disabled = true;
             return null;
         }
 
@@ -34,106 +23,97 @@ class SpeechRecognitionApp {
         recognition.continuous = true;
         recognition.interimResults = false;
         recognition.lang = 'pt-BR';
-        recognition.maxAlternatives = 1;
 
-        recognition.onstart = () => {
-            this.isListening = true;
-            this.updateStatus('Ouvindo... Fale agora!', 'success');
-            this.toggleButtons(true);
-            this.transcribedText.innerHTML = '';
+        recognition.onstart = function () {
+            isListening = true;
+            updateStatus('Ouvindo... Fale agora!', 'success');
+            toggleButtons(true);
+            transcribedText.innerHTML = '';
         };
 
-        recognition.onerror = (event) => {
-            console.error('Erro no reconhecimento:', event.error);
-            this.isListening = false;
-            this.updateStatus(this.getErrorMessage(event.error), 'error');
-            this.toggleButtons(false);
+        recognition.onerror = function (event) {
+            console.error('Erro:', event.error);
+            isListening = false;
+            updateStatus('Erro: ' + getErrorMessage(event.error), 'error');
+            toggleButtons(false);
         };
 
-        recognition.onend = () => {
-            if (this.isListening) {
+        recognition.onend = function () {
+            if (isListening) {
                 setTimeout(() => recognition.start(), 300);
             }
         };
 
-        recognition.onresult = (event) => {
-            const result = event.results[0][0];
-            const transcript = result.transcript;
-            const confidence = result.confidence;
+        recognition.onresult = function (event) {
+            const transcript = event.results[0][0].transcript;
             const timestamp = new Date().toLocaleTimeString();
 
-            this.addTranscription(transcript, timestamp, confidence);
-            this.activateVLibras();
+            transcribedText.innerHTML = `
+                <div class="speech-bubble">
+                    <p>${transcript}</p>
+                    <small>${timestamp}</small>
+                </div>
+                ${transcribedText.innerHTML}
+            `;
         };
 
         return recognition;
     }
 
-    startRecognition() {
-        if (!this.recognition) {
-            this.recognition = this.setupRecognition();
-        }
-
-        try {
-            this.recognition.start();
-        } catch (e) {
-            this.updateStatus('Erro ao iniciar: ' + e.message, 'error');
-        }
+    // Funções auxiliares
+    function updateStatus(message, type) {
+        status.innerHTML = `<i class="bi bi-${getStatusIcon(type)}"></i> <span>${message}</span>`;
+        status.className = `status-box ${type}`;
     }
 
-    stopRecognition() {
-        this.isListening = false;
-        if (this.recognition) {
-            this.recognition.stop();
-        }
-        this.updateStatus('Pronto para iniciar', 'info');
-        this.toggleButtons(false);
+    function getStatusIcon(type) {
+        const icons = {
+            'success': 'mic-fill',
+            'error': 'exclamation-triangle',
+            'info': 'info-circle'
+        };
+        return icons[type] || 'info-circle';
     }
 
-    addTranscription(text, timestamp, confidence) {
-        const confidencePercent = Math.round(confidence * 100);
-        const bubbleClass = confidencePercent > 80 ? 'high-confidence' :
-            confidencePercent > 60 ? 'medium-confidence' : 'low-confidence';
-
-        this.transcribedText.innerHTML = `
-            <div class="speech-bubble ${bubbleClass}">
-                <p>${text}</p>
-                <small>${timestamp} • ${confidencePercent}% de precisão</small>
-            </div>
-            ${this.transcribedText.innerHTML}
-        `;
+    function toggleButtons(listening) {
+        startBtn.disabled = listening;
+        stopBtn.disabled = !listening;
     }
 
-    activateVLibras() {
-        setTimeout(() => {
-            const librasBtn = document.querySelector('[vw-access-button]');
-            if (librasBtn) librasBtn.click();
-        }, 500);
-    }
-
-    updateStatus(message, type) {
-        this.statusText.textContent = message;
-        this.statusBox.className = `status-box ${type}`;
-    }
-
-    toggleButtons(listening) {
-        this.startBtn.disabled = listening;
-        this.stopBtn.disabled = !listening;
-    }
-
-    getErrorMessage(error) {
+    function getErrorMessage(error) {
         const messages = {
             'no-speech': 'Nenhuma fala detectada',
-            'audio-capture': 'Não foi possível acessar o microfone',
-            'not-allowed': 'Permissão para microfone negada',
-            'service-not-allowed': 'Serviço não permitido',
-            'network': 'Problema de conexão'
+            'audio-capture': 'Microfone não disponível',
+            'not-allowed': 'Permissão negada'
         };
         return messages[error] || 'Erro desconhecido';
     }
-}
 
-// Inicia a aplicação quando o DOM estiver pronto
-document.addEventListener('DOMContentLoaded', () => {
-    new SpeechRecognitionApp();
+    // Event listeners
+    startBtn.addEventListener('click', function () {
+        if (!recognition) {
+            recognition = setupRecognition();
+        }
+        try {
+            recognition.start();
+        } catch (e) {
+            updateStatus('Erro ao iniciar: ' + e.message, 'error');
+        }
+    });
+
+    stopBtn.addEventListener('click', function () {
+        isListening = false;
+        if (recognition) {
+            recognition.stop();
+        }
+        updateStatus('Pronto para iniciar', 'info');
+        toggleButtons(false);
+    });
+
+    librasBtn.addEventListener('click', function () {
+        const librasButton = document.querySelector('[vw-access-button]');
+        if (librasButton) {
+            librasButton.click();
+        }
+    });
 });
